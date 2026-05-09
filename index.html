@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="mainHtml">
+<head>
+    <meta charset="UTF-8">
+    <title>سويفت فوكس | SWIFT FOX</title>
+    <style>
+        :root { --main: #1e3a8a; --fox: #ff4500; --bg: #f0f2f5; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 0; transition: 0.3s; }
+        .container { max-width: 1100px; margin: 20px auto; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        /* زر اللغة */
+        .lang-btn { position: fixed; top: 20px; left: 20px; z-index: 1000; background: var(--fox); color: white; padding: 10px 20px; border-radius: 20px; cursor: pointer; border: none; font-weight: bold; }
+
+        header { background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('18219.png') no-repeat center; background-size: cover; height: 180px; border-radius: 15px; display: flex; align-items: center; justify-content: center; color: white; text-align: center; }
+        
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin: 20px 0; background: #f9f9f9; padding: 15px; border-radius: 10px; }
+        select, input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; width: 100%; box-sizing: border-box; }
+        
+        .btn { cursor: pointer; border: none; border-radius: 8px; padding: 12px; font-weight: bold; transition: 0.3s; }
+        .btn-search { background: var(--main); color: white; width: 100%; font-size: 1.1rem; }
+        
+        .category-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+        .cat-card { border: 2px solid var(--main); border-radius: 12px; overflow: hidden; background: white; }
+        .cat-header { background: var(--main); color: white; padding: 10px; text-align: center; }
+        
+        .project-item { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; }
+        .project-item:hover { background: #eef2ff; color: var(--fox); }
+        
+        .hidden { display: none; }
+        .finance-box { border: 2px solid var(--fox); padding: 20px; border-radius: 15px; margin-top: 20px; }
+        
+        /* قسم المشتريات */
+        .shop-section { background: #fff8f5; padding: 15px; border-radius: 10px; margin: 15px 0; border-right: 5px solid var(--fox); }
+        .item-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #ddd; }
+    </style>
+</head>
+<body>
+
+<button class="lang-btn" onclick="toggleLang()" id="langBtn">English</button>
+
+<div class="container" id="mainView">
+    <header>
+        <div>
+            <h1 id="titleTxt">سويفت فوكس للمشاريع</h1>
+            <p id="subTitle">بإشراف المبرمج سجاد عماد</p>
+        </div>
+    </header>
+    
+    <div class="input-grid">
+        <div><label id="lblProv">المحافظة:</label>
+            <select id="prov">
+                <option>بغداد</option><option>البصرة</option><option>ذيقار</option><option>نينوى</option><option>أربيل</option><option>النجف</option><option>كربلاء</option><option>بابل</option><option>الأنبار</option><option>ديالى</option><option>كركوك</option><option>صلاح الدين</option><option>المثنى</option><option>ميسان</option><option>القادسية</option><option>دهوك</option><option>واسط</option><option>السليمانية</option>
+            </select>
+        </div>
+        <div><label id="lblInt">شغفك:</label><input type="text" id="interest" placeholder="مثلاً: ديكور"></div>
+        <div><label id="lblBud">الميزانية: <span id="bDisp">5,000,000</span></label>
+            <input type="range" id="budget" min="50000" max="10000000" step="50000" oninput="updateB(this.value)">
+        </div>
+    </div>
+    
+    <button class="btn btn-search" id="btnSearch" onclick="generate()">اكتشف المشاريع</button>
+    <div id="results" class="category-grid" style="margin-top:25px;"></div>
+</div>
+
+<div class="container hidden" id="detailView">
+    <button class="btn" style="background:#666; color:#fff;" onclick="showMain()" id="btnBack">🔙 رجوع</button>
+    <h2 id="pName" style="color:var(--fox);"></h2>
+    
+    <div class="finance-box">
+        <h3 id="shopTitle">🛒 قائمة المشتريات المطلوبة لبدء العمل:</h3>
+        <div id="buyList" class="shop-section"></div>
+        
+        <h3 id="accTitle">💰 الإدارة المالية اليومية:</h3>
+        <div class="input-grid">
+            <input type="number" id="income" placeholder="الوارد اليومي">
+            <input type="number" id="expense" placeholder="المصروف اليومي">
+            <button class="btn" style="background:var(--fox); color:#fff;" id="btnSave" onclick="saveEntry()">حفظ العملية</button>
+        </div>
+        <div id="history"></div>
+    </div>
+</div>
+
+<script>
+    let currentLang = 'ar';
+    let currentBudget = 5000000;
+    let storage = JSON.parse(localStorage.getItem('foxProData')) || [];
+
+    const langData = {
+        ar: { title: "سويفت فوكس للمشاريع", search: "اكتشف المشاريع", back: "رجوع", budget: "الميزانية", shop: "قائمة المشتريات", save: "حفظ" },
+        en: { title: "SWIFT FOX PROJECTS", search: "Discover Projects", back: "Back", budget: "Budget", shop: "Shopping List", save: "Save" }
+    };
+
+    function toggleLang() {
+        currentLang = currentLang === 'ar' ? 'en' : 'ar';
+        const html = document.getElementById('mainHtml');
+        html.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+        html.lang = currentLang;
+        
+        document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'English' : 'عربي';
+        document.getElementById('titleTxt').innerText = langData[currentLang].title;
+        document.getElementById('btnSearch').innerText = langData[currentLang].search;
+        document.getElementById('btnBack').innerText = langData[currentLang].back;
+        document.getElementById('btnSave').innerText = langData[currentLang].save;
+        generate(); // لتحديث النتائج باللغة الجديدة
+    }
+
+    function updateB(v) { 
+        currentBudget = v;
+        document.getElementById('bDisp').innerText = Number(v).toLocaleString(); 
+    }
+
+    function generate() {
+        const res = document.getElementById('results');
+        res.innerHTML = "";
+        const cats = ["غذائي / Food", "صناعي / Industrial", "وكالة / Agency", "متجول / Mobile"];
+        
+        cats.forEach(cat => {
+            let html = `<div class="cat-card"><div class="cat-header">${cat}</div>`;
+            for(let i=1; i<=5; i++) {
+                let name = `${cat.split(' ')[0]} - مشروع ${i}`;
+                html += `<div class="project-item" onclick="openProject('${name}')">${name}</div>`;
+            }
+            html += `</div>`;
+            res.innerHTML += html;
+        });
+    }
+
+    function openProject(name) {
+        document.getElementById('mainView').classList.add('hidden');
+        document.getElementById('detailView').classList.remove('hidden');
+        document.getElementById('pName').innerText = name;
+        
+        // توليد قائمة مشتريات ذكية بناءً على الميزانية
+        let eq = Math.floor(currentBudget * 0.4);
+        let mat = Math.floor(currentBudget * 0.3);
+        document.getElementById('buyList').innerHTML = `
+            <div class="item-row"><span>المعدات والآلات:</span> <b>${eq.toLocaleString()} د.ع</b></div>
+            <div class="item-row"><span>المواد الأولية:</span> <b>${mat.toLocaleString()} د.ع</b></div>
+            <div class="item-row"><span>إيجار/ترخيص:</span> <b>${Math.floor(currentBudget * 0.2).toLocaleString()} د.ع</b></div>
+            <p style="color:green; font-weight:bold; margin-top:10px;">الإجمالي المطلوب للبدء: ${(eq+mat).toLocaleString()} دينار</p>
+        `;
+        renderHistory();
+    }
+
+    function saveEntry() {
+        let inc = parseInt(document.getElementById('income').value) || 0;
+        let exp = parseInt(document.getElementById('expense').value) || 0;
+        storage.push({ proj: document.getElementById('pName').innerText, val: inc-exp, time: new Date().toLocaleString() });
+        localStorage.setItem('foxProData', JSON.stringify(storage));
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const h = document.getElementById('history');
+        h.innerHTML = "<h4>الأرشيف:</h4>";
+        storage.filter(x => x.proj === document.getElementById('pName').innerText).reverse().forEach(i => {
+            h.innerHTML += `<div class="item-row"><span>${i.time}</span> <b>${i.val} د.ع</b></div>`;
+        });
+    }
+
+    function showMain() {
+        document.getElementById('detailView').classList.add('hidden');
+        document.getElementById('mainView').classList.remove('hidden');
+    }
+
+    generate();
+</script>
+</body>
+</html>
